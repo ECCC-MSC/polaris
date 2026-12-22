@@ -1,0 +1,20 @@
+services:
+  polaris:
+    container_name: polaris
+    build: .
+    restart: always
+    ports:
+      - "8741:8741"
+    volumes:
+      # Host path that contains the GDPS FST tree (and any sibling checkouts).
+      - ${OPS_DATA_MOUNT:?set OPS_DATA_MOUNT}:/data:ro
+      - polaris-cache:/var/cache/polaris
+    environment:
+      POLARIS_HOST: "0.0.0.0"
+      POLARIS_PORT: "8741"
+      GDPS_FST_DIR: ${GDPS_FST_DIR:?set GDPS_FST_DIR}
+      POLARIS_WEIGHTS: /var/cache/polaris/gdps_0p5.parquet
+      MOGC_FST_PATTERNS: ${MOGC_FST_PATTERNS:-}
+
+volumes:
+  polaris-cache:

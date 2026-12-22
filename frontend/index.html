@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polaris · GDPS globe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
+  <style>
+    :root {
+      --ink: #e8eef5;
+      --muted: #8b9aab;
+      --panel: rgba(12, 18, 26, 0.82);
+      --panel-edge: rgba(120, 160, 200, 0.22);
+      --tile: rgba(255, 255, 255, 0.04);
+      --tile-edge: rgba(255, 255, 255, 0.08);
+      --accent: #3ecf8e;
+      --accent-2: #5b9dff;
+      --field: rgba(8, 12, 18, 0.72);
+      --track: rgba(255, 255, 255, 0.08);
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      --text: var(--ink);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: rgba(91, 157, 255, 0.45) transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(91, 157, 255, 0.55), rgba(62, 207, 142, 0.45));
+      border-radius: 999px; border: 2px solid transparent; background-clip: padding-box;
+    }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070b10; color: var(--ink); font-family: "DM Sans", system-ui, sans-serif; }
+    #globe { position: absolute; inset: 0; }
+    #globe canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+    .chip {
+      position: absolute; z-index: 2; top: 12px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 12px; border-radius: 16px;
+      background:
+        radial-gradient(120% 80% at 0% 0%, rgba(62, 207, 142, 0.16), transparent 46%),
+        radial-gradient(100% 80% at 100% 0%, rgba(91, 157, 255, 0.18), transparent 42%),
+        var(--panel);
+      border: 1px solid rgba(91, 157, 255, 0.35);
+      box-shadow: 0 0 24px rgba(91, 157, 255, 0.18), var(--shadow);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    .chip.left { left: 12px; }
+    .chip.right { right: 12px; }
+    .brand { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; letter-spacing: 0.04em; font-size: 13px; }
+    .sub { color: var(--accent-2); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; }
+    .metrics { display: flex; gap: 14px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; text-align: right; }
+    .metrics span { display: block; color: var(--muted); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .neon {
+      width: auto; cursor: pointer; font-weight: 700; font-size: 12px;
+      color: var(--ink); background: rgba(91, 157, 255, 0.12);
+      border: 1px solid rgba(91, 157, 255, 0.45); border-radius: 999px; padding: 6px 12px;
+      box-shadow: 0 0 16px rgba(91, 157, 255, 0.25);
+    }
+    .neon.green { background: rgba(62, 207, 142, 0.14); border-color: rgba(62, 207, 142, 0.45); box-shadow: 0 0 16px rgba(62, 207, 142, 0.22); }
+    aside.panel.right {
+      position: absolute; z-index: 2; top: 72px; left: auto; right: 12px; width: 240px;
+      padding: 12px 14px; border-radius: 16px;
+      background: var(--panel); border: 1px solid rgba(62, 207, 142, 0.35);
+      box-shadow: 0 0 22px rgba(62, 207, 142, 0.16), var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+    footer.panel {
+      position: absolute; z-index: 3; left: 18%; right: 18%; bottom: 14px; height: 36px;
+      display: flex; flex-direction: column; justify-content: center; gap: 0;
+      padding: 0 16px; border-radius: 999px; overflow: hidden;
+      background:
+        radial-gradient(80% 120% at 0% 0%, rgba(62, 207, 142, 0.16), transparent 50%),
+        radial-gradient(80% 120% at 100% 0%, rgba(91, 157, 255, 0.18), transparent 46%),
+        var(--panel);
+      border: 1px solid rgba(91, 157, 255, 0.35);
+      box-shadow: 0 0 18px rgba(91, 157, 255, 0.16);
+      backdrop-filter: blur(16px);
+      transition: height 0.28s ease, box-shadow 0.28s ease, left 0.28s ease, right 0.28s ease;
+    }
+    footer.panel:hover, footer.panel:focus-within {
+      height: 84px; left: 12px; right: 12px; border-radius: 18px;
+      box-shadow: 0 0 28px rgba(62, 207, 142, 0.28), 0 0 28px rgba(91, 157, 255, 0.22);
+    }
+    .timeline-top { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+    .timeline-top .play { display: none; }
+    footer.panel:hover .play, footer.panel:focus-within .play { display: inline-block; }
+    .progress {
+      position: relative; flex: 1; height: 4px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .progress > i {
+      display: block; height: 100%; width: 0;
+      background: linear-gradient(90deg, #5b9dff, #3ecf8e);
+      box-shadow: 0 0 12px rgba(62, 207, 142, 0.8);
+    }
+    .timeline-detail { display: none; padding-bottom: 10px; }
+    footer.panel:hover .timeline-detail, footer.panel:focus-within .timeline-detail { display: block; }
+    #hour { width: 100%; accent-color: #3ecf8e; }
+    h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+    label { display: block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 10px 0 4px; }
+    select, button, input[type="range"] { font: inherit; }
+    select, button {
+      width: 100%; background: var(--field); color: var(--ink);
+      border: 1px solid var(--tile-edge); border-radius: 10px; padding: 8px 10px;
+    }
+    select {
+      appearance: none; padding-right: 2rem; cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+      background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; background-color: var(--field);
+    }
+    select option { background: #0e1520; color: var(--ink); }
+    button.play { width: auto; min-width: 88px; font-weight: 700; background: rgba(62, 207, 142, 0.16); border-color: rgba(62, 207, 142, 0.4); }
+    .card { border: 1px solid var(--tile-edge); border-radius: 12px; padding: 10px; margin-bottom: 8px; background: var(--tile); }
+    .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .legend { height: 10px; border-radius: 999px; margin: 8px 0 4px; border: 1px solid var(--tile-edge); }
+    .ticks { display: flex; justify-content: space-between; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; color: var(--muted); }
+    .probe { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 26px; color: var(--accent); text-shadow: 0 0 12px rgba(62, 207, 142, 0.45); }
+    .formula { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    #status { color: #f0b429; font-size: 11px; max-width: 280px; }
+    .toggles label { display: flex; gap: 8px; align-items: center; color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+    .toggles input { width: auto; }
+    #dataset-modal {
+      display: none; position: fixed; inset: 0; z-index: 40;
+      background: rgba(4, 8, 14, 0.72); backdrop-filter: blur(10px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    #dataset-modal.open { display: flex; }
+    #layers-drawer {
+      position: absolute; z-index: 4; top: 72px; bottom: 28px; left: 0; width: min(340px, 88vw);
+      transform: translateX(calc(-100% - 16px));
+      transition: transform 0.28s ease;
+      display: flex; flex-direction: column; overflow: hidden;
+      border-radius: 0 20px 20px 0;
+      border: 1px solid rgba(91, 157, 255, 0.45); border-left: 0;
+      background:
+        radial-gradient(90% 40% at 0% 0%, rgba(62, 207, 142, 0.14), transparent 42%),
+        radial-gradient(80% 40% at 100% 0%, rgba(91, 157, 255, 0.16), transparent 46%),
+        rgba(10, 14, 22, 0.9);
+      box-shadow: 0 0 28px rgba(91, 157, 255, 0.22);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    #layers-drawer.open { transform: translateX(0); }
+    .modal-card {
+      width: min(1100px, 100%); max-height: calc(100vh - 24px); overflow: hidden;
+      display: flex; flex-direction: column; border-radius: 20px;
+      border: 1px solid rgba(91, 157, 255, 0.45);
+      background:
+        radial-gradient(90% 70% at 0% 0%, rgba(62, 207, 142, 0.14), transparent 40%),
+        radial-gradient(80% 60% at 100% 0%, rgba(91, 157, 255, 0.16), transparent 42%),
+        rgba(10, 14, 22, 0.94);
+      box-shadow: 0 0 28px rgba(91, 157, 255, 0.22), var(--shadow);
+    }
+    #layers-drawer .modal-body { overflow: auto; }
+    .modal-head, .modal-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .modal-foot { border-bottom: 0; border-top: 1px solid rgba(255,255,255,0.07); justify-content: flex-end; }
+    .modal-head h2 { margin: 0; font-size: 1rem; letter-spacing: -0.02em; }
+    .modal-foot button, .modal-head button { width: auto; min-width: 96px; font-weight: 700; }
+    #modal-load { background: rgba(62, 207, 142, 0.2); border-color: rgba(62, 207, 142, 0.5); box-shadow: 0 0 18px rgba(62, 207, 142, 0.28); }
+    #modal-load:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .steps { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
+    .step {
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 999px; color: var(--muted); background: var(--track);
+    }
+    .step.on { color: #0b1524; background: var(--accent-2); box-shadow: 0 0 12px rgba(91, 157, 255, 0.45); }
+    .step.done { color: var(--accent); background: rgba(62, 207, 142, 0.12); border: 1px solid rgba(62, 207, 142, 0.28); }
+    .modal-body { padding: 12px 18px 18px; overflow: auto; flex: 1; min-height: 0; }
+    .modal-grid { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.4fr); gap: 14px; }
+    .family-list { display: flex; flex-direction: column; gap: 12px; max-height: min(62vh, 640px); overflow: auto; padding-right: 4px; }
+    .family-card {
+      text-align: left; cursor: pointer; padding: 14px; border-radius: 14px; width: 100%;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--tile-edge); color: inherit; font: inherit;
+    }
+    .family-card:hover { border-color: rgba(91,157,255,0.45); box-shadow: 0 0 16px rgba(91,157,255,0.2); }
+    .family-card.selected { border-color: rgba(62,207,142,0.65); background: rgba(62,207,142,0.08); box-shadow: 0 0 18px rgba(62,207,142,0.28); }
+    .var-lines { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .var-pill { font-size: 0.72rem; color: #d7e3f4; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; padding: 3px 9px; }
+    .var-pill b { color: #8ec7ff; font-family: "JetBrains Mono", ui-monospace, monospace; margin-right: 4px; }
+    .xr-host {
+      max-height: min(36vh, 360px); overflow: auto; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08); background: #0b111a; padding: 10px 12px; color: #e8eef5;
+      --xr-font-color0: #e8eef5; --xr-font-color2: #9eb0c5; --xr-font-color3: #7f91a8;
+      --xr-bg-color0: transparent; --xr-bg-color1: rgba(255,255,255,0.03); --xr-border-color: rgba(255,255,255,0.12);
+    }
+    .xr-host .xr-var-data { display: none !important; }
+    .xr-host .xr-var-name, .xr-host .xr-dim-name { color: #8ec7ff; }
+    .muted { color: var(--muted); font-size: 0.78rem; }
+    @media (max-width: 860px) { .modal-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="globe"></div>
+  <header class="chip left">
+    <div>
+      <div class="brand">POLARIS · GDPS</div>
+      <div class="sub" id="run-label">opening run…</div>
+    </div>
+    <button class="neon green" id="btn-dataset" type="button">Dataset</button>
+    <button class="neon" id="btn-layers" type="button">Layers</button>
+    <p id="status"></p>
+  </header>
+  <header class="chip right">
+    <div class="metrics">
+      <div><span>protocol</span><b id="hud-protocol">—</b></div>
+      <div><span>kernel</span><b id="hud-ms">—</b></div>
+      <div><span>frame</span><b id="hud-kb">—</b></div>
+      <div><span>mean / range</span><b id="hud-stats">—</b></div>
+    </div>
+  </header>
+  <aside class="panel right">
+    <h2>Grid probe</h2>
+    <div class="probe" id="probe">—</div>
+    <div class="formula" id="probe-xy">Hover the globe</div>
+    <div class="formula" id="probe-field"></div>
+  </aside>
+  <footer class="panel">
+    <div class="timeline-top">
+      <button class="play" id="play" type="button">Play</button>
+      <b id="valid">T+000</b>
+      <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+      <span id="hour-count"></span>
+    </div>
+    <div class="timeline-detail">
+      <input id="hour" type="range" min="0" max="0" step="1" value="0" />
+    </div>
+  </footer>
+
+  <aside id="layers-drawer" aria-hidden="true">
+    <div class="modal-head">
+      <h2>Layers</h2>
+      <button type="button" id="layers-close">Close</button>
+    </div>
+    <div class="modal-body">
+        <div class="card">
+          <div class="row"><span>Base field</span><input id="s0-on" type="checkbox" checked /></div>
+          <label>Field<select id="s0-var"></select></label>
+          <label>Opacity<input id="s0-op" type="range" min="0.1" max="1" step="0.05" value="0.9" /></label>
+        </div>
+        <div class="card">
+          <div class="row"><span>Overlay</span><input id="s1-on" type="checkbox" checked /></div>
+          <label>Field<select id="s1-var"></select></label>
+          <label>Opacity<input id="s1-op" type="range" min="0.05" max="1" step="0.05" value="0.55" /></label>
+        </div>
+        <label>Colormap<select id="cmap">
+          <option value="jet" selected>jet</option>
+          <option value="bwr">bwr</option>
+          <option value="gray">gray</option>
+        </select></label>
+        <div class="legend" id="legend"></div>
+        <div class="ticks" id="ticks"></div>
+        <div class="formula" id="formula"></div>
+        <h2 style="margin-top:14px">Vectors</h2>
+        <div class="toggles">
+          <label><input id="v-coast" type="checkbox" checked /> Coastlines</label>
+          <label><input id="v-countries" type="checkbox" /> Countries</label>
+          <label><input id="v-states" type="checkbox" checked /> States / provinces</label>
+          <label><input id="v-grat" type="checkbox" /> Graticules</label>
+        </div>
+    </div>
+  </aside>
+
+  <div id="dataset-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-label="Choose dataset">
+      <div class="modal-head">
+        <h2>Choose FST dataset</h2>
+        <button type="button" id="modal-close">Close</button>
+      </div>
+      <div class="steps">
+        <span class="step" id="step-1">1 Suite</span>
+        <span class="step" id="step-2">2 Product</span>
+        <span class="step" id="step-3">3 Sample</span>
+        <span class="step" id="step-4">4 Family</span>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div>
+            <label for="suite-sel">Suite</label>
+            <select id="suite-sel"></select>
+            <label for="product-sel">Product / file group</label>
+            <select id="product-sel"></select>
+            <label for="sample-sel">Sample file</label>
+            <select id="sample-sel"></select>
+            <p class="muted" id="resolve-path">Select a sample to peek its xarray families.</p>
+            <button type="button" id="btn-peek" style="margin-top:8px">Peek families</button>
+          </div>
+          <div>
+            <label>xarray families</label>
+            <div id="family-list" class="family-list"><p class="muted">Peek a sample FST to inspect open_fst families.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="modal-cancel">Cancel</button>
+        <button type="button" id="modal-load" disabled>Load</button>
+      </div>
+    </div>
+  </div>
+  <script src="static/app.js"></script>
+</body>
+</html>

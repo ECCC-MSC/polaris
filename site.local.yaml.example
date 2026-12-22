@@ -1,0 +1,8 @@
+# Copy to site.local.yaml (gitignored). Real absolute paths belong only there.
+# Leave a key null when you do not have that tree.
+
+pixi_ssm: null            # SSM pixi package directory
+conda_channel: null       # extra conda channel URL (file:// or https://)
+ops_suites_root: null     # parent directory of dated suite folders
+classifier_root: null     # fst-classifier / path-catalog checkout
+gdps_fst_dir: null        # absolute GDPS FST directory, or leave null and set GDPS_FST_DIR

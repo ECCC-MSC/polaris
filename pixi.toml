@@ -1,0 +1,42 @@
+[workspace]
+authors = ["Environment and Climate Change Canada <eccc.cmd.softdev.request@ec.gc.ca>"]
+channels = [
+  "https://conda.modular.com/max-nightly",
+  "fortiers",
+  "conda-forge",
+  "nodefaults",
+]
+name = "polaris"
+platforms = ["linux-64"]
+channel-priority = "disabled"
+version = "0.1.0"
+
+[activation.env]
+PYTHONPATH = "."
+POLARIS_HOST = "127.0.0.1"
+POLARIS_PORT = "8741"
+
+[tasks]
+serve = "python -m backend --host 127.0.0.1 --port 8741"
+serve-docker = "python -m backend --host 0.0.0.0 --port 8741"
+
+[dependencies]
+python = ">=3.14.10,<3.15"
+mojo = ">=1.3.0.dev2026102605,<2"
+max = ">=26.8.0.dev2026102605,<27"
+xarray = ">=2026.9.0,<2027"
+dask = ">=2026.8.0,<2027"
+pyarrow = ">=25.0.0,<26"
+numpy = ">=2.5.4,<3"
+pandas = ">=3.1.0,<4"
+scipy = ">=1.18.1,<2"
+fastapi = ">=0.162.0,<0.163"
+uvicorn = ">=0.54.0,<0.55"
+cftime = ">=1.6.5,<2"
+pyyaml = ">=6.0.3,<7"
+
+[pypi-dependencies]
+boreal-io = { path = "../boreal-io", editable = true }
+boreal-postproc = { path = "../boreal-postproc", editable = true }
+boreal-colormaps = { path = "../boreal-colormaps", editable = true }
+aether = { path = "../aether", editable = true }

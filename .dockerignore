@@ -1,0 +1,15 @@
+# Source-only context; pixi env is staged by `make pixi-docker`.
+.git
+.pixi/*
+!.pixi/envs/
+.pixi/envs/*
+!.pixi/envs/default/
+.ruff_cache
+.pytest_cache
+.cache
+__pycache__
+*.pyc
+inspiration
+docs
+*.md
+.cursor
