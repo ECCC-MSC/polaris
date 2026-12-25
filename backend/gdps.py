@@ -361,11 +361,23 @@ class GDPSStore:
     def _regridder(self, grid_ds: xr.Dataset) -> Any:
         if self._rg is not None:
             return self._rg
+        import aether
         from aether import Regridder, grids
 
-        self._weights.parent.mkdir(parents=True, exist_ok=True)
         dst = grids.global_latlon(dlon=DLON, dlat=DLAT)
         src = grid_ds
+        if hasattr(aether, "weights_store"):
+            store = aether.weights_store.WeightsStore.from_config(cache_override=self._weights.parent)
+            self._rg = Regridder(
+                src,
+                dst,
+                method="bilinear",
+                extrap="undef",
+                weights_db=store,
+            )
+            return self._rg
+
+        self._weights.parent.mkdir(parents=True, exist_ok=True)
         try:
             if self._weights.is_file():
                 self._rg = Regridder(

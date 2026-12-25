@@ -13,4 +13,4 @@
 | deck.gl | Globe rendering (from the demo). |
 | Natural Earth | Coastlines in the demo thesis. |
 
-There is no CI in this repo. Editable checkouts are `../boreal-io`, `../boreal-postproc`, and `../boreal-colormaps` (see `pixi.toml`). Deploy notes: [DEPLOY_AZATHOTH2.md](DEPLOY_AZATHOTH2.md).
+All `boreal-*` and `aether` dependencies are installed as conda packages from `fortiers` (see `pixi.toml`). Deploy notes: [deploy.md](deploy.md).

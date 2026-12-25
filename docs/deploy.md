@@ -7,8 +7,6 @@ FST tree and (optionally) sits behind a reverse proxy.
 
 - SSH access to the deploy host
 - Rootless Docker (or equivalent) for the deploy account
-- Checkouts of polaris and sibling libraries (`aether`, `boreal-io`, …) readable
-  by the container via a data mount
 - Set `GDPS_FST_DIR` (or `gdps_fst_dir` / `ops_suites_root` in `site.local.yaml`)
   to the GDPS pressure FST directory for the run you want to serve
 

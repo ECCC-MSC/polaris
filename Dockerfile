@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.4
-# Pixi env is resolved on the build host (`make pixi-docker`).
-# Editable path deps and ops data are bind-mounted via docker-compose.
+# Pixi env is resolved on the build host (`make pixi-docker`) using published
+# conda packages (boreal-*, aether) from fortiers / max-nightly / conda-forge.
 FROM ghcr.io/prefix-dev/pixi:0.83.0
 
 EXPOSE 8741

@@ -6,7 +6,7 @@ services:
     ports:
       - "8741:8741"
     volumes:
-      # Host path that contains the GDPS FST tree (and any sibling checkouts).
+      # Host path that contains the GDPS FST tree.
       - ${OPS_DATA_MOUNT:?set OPS_DATA_MOUNT}:/data:ro
       - polaris-cache:/var/cache/polaris
     environment:

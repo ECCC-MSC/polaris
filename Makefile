@@ -5,7 +5,6 @@ export COMPOSE_DOCKER_CLI_BUILD := 1
 # Optional: DOCKER_HOST for rootless Docker (set in the environment).
 
 # Load site.local.yaml into PIXI_SSM / GDPS_FST_DIR when present.
--include /dev/null
 PIXI_SSM ?=
 COMPOSE = docker compose
 
